@@ -68,8 +68,8 @@ Deno.serve(async req=>{
       const email=String(body.email??"").trim().toLowerCase();
       const code=String(body.code??"").trim().toUpperCase();
       const password=String(body.password??"");
-      if(!email||!code||code.length!==32||password.length<12||password.length>128)
-        return reply(origin,400,{error:"Enter the shared email, the 32-character setup code and a password of at least 12 characters."});
+      if(!email||!code||code.length!==32||password.length<6||password.length>128)
+        return reply(origin,400,{error:"Enter the shared email, the 32-character setup code and a password of at least 6 characters."});
       const {data:current,error:readError}=await admin.from("staff_access").select("*").eq("singleton",true).single();
       if(readError) throw readError;
       const valid=current.exco_email===email&&current.activation_code_hash===await digest(code)&&
