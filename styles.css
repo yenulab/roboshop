@@ -1335,3 +1335,24 @@ body:has(.storefront) .shop-add:hover,body:has(.storefront) .shop-submit:hover,b
   background:#e7f0fc;border-color:#bed1ea;color:#214d8e;
 }
 #app .storefront .shop-quantity strong{color:#31527e}
+
+
+/* Active-order cancellation control */
+.order-top-actions{display:flex;align-items:flex-start;gap:12px}
+.order-cancel-area{position:relative;display:flex;justify-content:flex-end;min-width:32px}
+.order-cancel-x{
+  display:grid;place-items:center;width:30px;height:30px;padding:0;
+  border:1px solid #e6b9bd;border-radius:9px;background:#fff7f7;
+  color:#b42332;font-size:23px;line-height:1;font-weight:500;cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+.order-cancel-x:hover{background:#fee9eb;border-color:#d98b94;transform:scale(1.04)}
+.order-cancel-confirm{
+  position:absolute;z-index:5;top:36px;right:0;display:flex;align-items:center;
+  flex-wrap:wrap;gap:7px;min-width:210px;padding:11px;
+  border:1px solid #e6b9bd;border-radius:12px;background:#fff;
+  box-shadow:0 12px 30px #1e293b20;
+}
+.order-cancel-confirm>span{width:100%;font-size:12px;font-weight:700;color:#71343b}
+.order-cancelled-label{font-size:11px;font-weight:750;color:#a33a45;background:#fff0f1;border:1px solid #f0d0d3;border-radius:999px;padding:5px 9px}
+@media(max-width:520px){.order-top-actions{gap:8px}.order-cancel-confirm{right:0;min-width:190px}}
