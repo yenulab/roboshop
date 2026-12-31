@@ -1198,3 +1198,16 @@ body:has(.storefront) .password-visibility:hover{background:#e5f2e6;border-color
 .inline-delete-confirm p{margin:0 0 10px;color:#874641;font-size:12px;line-height:1.5}
 .inline-delete-confirm .staff-action-buttons{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:650px){.completed-orders-launch,.completed-orders-head{align-items:stretch;flex-direction:column}.completed-orders-launch .btn,.completed-orders-head .btn{width:100%}.completed-orders-page{padding:16px}}
+
+
+/* Keep every ordinary Parent Shop button in the green brand palette too. */
+body:has(.storefront) .btn{background:#267744;border-color:#267744;color:#fff}
+body:has(.storefront) .btn:hover{background:#1b5f35;border-color:#1b5f35;color:#fff}
+body:has(.storefront) .btn.secondary{background:#fff;border-color:#cfe1d0;color:#246a3c}
+body:has(.storefront) .btn.secondary:hover{background:#edf7ed;border-color:#b9d7bd;color:#19552e}
+body:has(.storefront) .btn.ghost{background:#f2f8f2;border-color:#d5e6d6;color:#286b40}
+body:has(.storefront) .btn.ghost:hover{background:#e5f2e6;border-color:#b9d7bd;color:#19552e}
+body:has(.storefront) .shop-quantity .btn{background:#f2f8f2;border-color:#cfe1d0;color:#286b40}
+body:has(.storefront) .shop-quantity .btn:hover{background:#e5f2e6;border-color:#b9d7bd;color:#19552e}
+body:has(.storefront) .shop-add,body:has(.storefront) .shop-submit,body:has(.storefront) .shop-track-submit{background:#267744;border-color:#267744;color:#fff}
+body:has(.storefront) .shop-add:hover,body:has(.storefront) .shop-submit:hover,body:has(.storefront) .shop-track-submit:hover{background:#1b5f35;border-color:#1b5f35;color:#fff}
