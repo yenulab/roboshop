@@ -3,4 +3,17 @@
 <body><header class="topbar"><a class="brand" href="./index.html"><span class="mark">R</span><span>ROBOTICS CLUB <small>SHOP</small></span></a></header>
 <main class="wrap"><section class="login panel"><p class="eyebrow">One-time owner setup</p><h1 style="font-size:30px">Activate ADMIN account</h1><p class="muted">Set the initial password for the Owner/Admin account. This setup code works once and expires after 24 hours.</p>
 <form id="owner-setup" class="stack"><div class="field"><label>One-time setup code</label><input name="code" autocomplete="one-time-code" required></div><div class="field"><label>Admin email</label><input value="yenulbanda@gmail.com" disabled></div><div class="field"><label>Choose a new password (at least 12 characters)</label><input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><div class="field"><label>Confirm password</label><input name="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><button class="btn" type="submit">Activate Admin account</button><p id="owner-msg" class="muted small" role="status"></p></form></section></main>
-<script type="module" src="./owner-setup.js"></script></body></html>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const form=document.querySelector('#owner-setup'),msg=document.querySelector('#owner-msg');
+form.addEventListener('submit',async e=>{
+ e.preventDefault();const f=new FormData(form),password=String(f.get('password')||'');
+ if(password!==String(f.get('confirm')||'')){msg.textContent='The passwords do not match.';return}
+ const button=form.querySelector('button');button.disabled=true;button.textContent='Activating…';msg.textContent='';
+ const {data,error}=await db.functions.invoke('staff-admin',{body:{action:'bootstrap-owner',code:f.get('code'),email:'yenulbanda@gmail.com',password}});
+ if(error||!data?.ok){msg.textContent=data?.error||error?.message||'Setup failed. Check the code and try again.';button.disabled=false;button.textContent='Activate Admin account';return}
+ form.innerHTML='<div class="notice"><strong>Admin account activated.</strong><p>Sign in with the email and password you just created.</p><a class="btn" href="./index.html?view=admin">Go to Admin login</a></div>';
+});
+</script></body></html>
