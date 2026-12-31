@@ -1065,3 +1065,36 @@ body:has(.storefront) .footer{background:#fff;border-color:#e3eaf4;color:#8291a7
 .shop-track .shop-section-heading{margin-bottom:16px}
 @media(max-width:760px){.shop-track-panel{grid-template-columns:1fr;padding:17px}.shop-track{margin-top:38px}}
 @media(max-width:560px){.shop-success-actions{width:100%}.shop-success-actions .btn{flex:1 1 130px}.shop-track-statuses{grid-template-columns:1fr}}
+
+
+/* Slower, more spacious Parent Shop rhythm. */
+.wrap:has(.storefront) .shop-steps{margin:48px 0 60px}
+body:has(.storefront) .shop-help{margin-top:62px}
+body:has(.storefront) .shop-track{margin-top:46px}
+
+/* Keep status and accent colours aligned with the Robotics Club blue theme. */
+.status.paid{background:#eaf1fc;color:#285b9b}
+.order-action-complete{color:#285b9b}
+.tic-steps article>span{background:#eaf1fc;color:#285b9b}
+.tic-steps article{background:#f7faff;border-color:#e3ebf7}
+
+/* Fulfilment dropdown with a clean, aligned arrow. */
+.order-select-wrap{position:relative;width:100%}
+.order-select-wrap select{appearance:none;padding-right:36px}
+.order-select-wrap>span{position:absolute;right:12px;top:50%;transform:translateY(-54%);pointer-events:none;color:#52749e;font-size:17px;line-height:1}
+
+/* In-page staff account editor replaces browser prompt/confirm dialogs. */
+.staff-action-panel{margin-top:16px}
+.staff-action-card{padding:17px;border:1px solid #dbe6f5;border-radius:13px;background:#f7faff;box-shadow:0 5px 18px #1b3d6b0b;display:grid;gap:14px}
+.staff-action-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.staff-action-heading h3{margin:4px 0 5px;color:#244a80;font-size:16px}
+.staff-action-heading p{margin:0;line-height:1.55}
+.staff-action-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.staff-action-buttons .btn{min-width:110px}
+.inline-link{padding:3px 0;border:0;background:transparent;color:#2b5d9d;text-decoration:underline;font:inherit;font-size:11px;cursor:pointer;text-align:left}
+.inline-link:hover{color:#1c447c}
+.password-control{display:flex;align-items:stretch;gap:7px;width:100%;min-width:0}
+.password-control input{flex:1 1 auto;min-width:0;width:100%}
+.password-visibility{flex:none;min-width:58px;padding:8px 10px;border:1px solid #d7e2f1;border-radius:8px;background:#f3f7fd;color:#2c5d99;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+.password-visibility:hover{background:#e7f0fc;border-color:#bed1ea}
+@media(max-width:520px){.staff-action-heading{flex-direction:column}.password-control{align-items:stretch}.password-visibility{min-width:54px}}
