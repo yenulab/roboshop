@@ -149,6 +149,8 @@ async function dashboard(){
     db.from('shop_settings').select('*').eq('singleton',true).single()
   ]);
   for(const r of [o,x,p,s])if(r.error)throw r.error;state.orders=o.data||[];state.expenses=x.data||[];state.products=p.data||[];state.settings=s.data;
+  const completedOrders=state.orders.filter(a=>a.order_status==='completed');
+  const activeOrders=state.orders.filter(a=>a.order_status!=='completed');
   const paid=state.orders.filter(a=>a.payment_status==='paid');
   const income=paid.reduce((a,b)=>a+Number(b.total),0);
   const costs=state.expenses.reduce((a,b)=>a+Number(b.amount),0);
@@ -162,8 +164,6 @@ async function dashboard(){
       ? `<section class="metrics"><div class="metric"><span>Active packages</span><strong>${activeProducts}</strong><span>Visible in parent shop</span></div><div class="metric"><span>Total packages</span><strong>${state.products.length}</strong><span>Visible and hidden</span></div><div class="metric"><span>Recorded expenses</span><strong>${money(costs)}</strong><span>Expenses entered</span></div><div class="metric"><span>Confirmed sales</span><strong>${money(income)}</strong><span>Paid orders only</span></div></section>`
       : `<section class="metrics"><div class="metric"><span>Confirmed received</span><strong>${money(income)}</strong><span>Paid orders only</span></div><div class="metric"><span>Expenses recorded</span><strong>${money(costs)}</strong><span>Expenses entered</span></div><div class="metric"><span>Recorded balance</span><strong>${money(income-costs)}</strong><span>Income less expenses</span></div><div class="metric"><span>Needs payment review</span><strong>${pending}</strong><span>Not counted as income</span></div></section><p class="muted small">Bank transfers confirmed: ${money(paid.filter(a=>a.payment_method==='bank_transfer').reduce((x,y)=>x+Number(y.total),0))} · Paid at school: ${money(paid.filter(a=>a.payment_method==='pay_at_school').reduce((x,y)=>x+Number(y.total),0))}</p>`;
 
-  const completedOrders=state.orders.filter(a=>a.order_status==='completed');
-  const activeOrders=state.orders.filter(a=>a.order_status!=='completed');
   const renderOrders=records=>records.map(a=>{
     const canReviewPayment=page==='sir'||page==='admin';
     const paymentLabel={unpaid:'Awaiting payment',verification_pending:'Transfer to verify',paid:'Confirmed',rejected:'Rejected'}[a.payment_status]||title(a.payment_status);
@@ -211,7 +211,7 @@ async function dashboard(){
   const applyOrderFilters=()=>{
     const q=(orderSearch?.value||'').trim().toLowerCase();
     const filter=orderFilter?.value||'all';
-    const cards=Array.from(document.querySelectorAll('.order-tile'));
+    const cards=Array.from(document.querySelectorAll('#active-orders-section .order-tile'));
     let visible=0;
     cards.forEach(card=>{
       const matchesText=!q || (card.dataset.search||'').toLowerCase().includes(q);
