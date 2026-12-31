@@ -67,7 +67,7 @@ grant select on table public.products,public.shop_settings to anon,authenticated
 grant insert,update,delete on table public.products to authenticated;
 grant update on table public.shop_settings to authenticated;
 grant select on table public.orders,public.expenses to authenticated;
-grant insert on table public.expenses to authenticated;
+grant insert,update,delete on table public.expenses to authenticated;
 
 drop policy if exists products_public_read on public.products;
 create policy products_public_read on public.products for select to anon,authenticated
@@ -77,31 +77,44 @@ drop policy if exists products_sir_manage on public.products;
 drop policy if exists products_sir_insert on public.products;
 drop policy if exists products_sir_update on public.products;
 drop policy if exists products_sir_delete on public.products;
-create policy products_sir_insert on public.products for insert to authenticated
-with check (((select auth.jwt())->'app_metadata'->>'role')='sir');
-create policy products_sir_update on public.products for update to authenticated
-using (((select auth.jwt())->'app_metadata'->>'role')='sir')
-with check (((select auth.jwt())->'app_metadata'->>'role')='sir');
-create policy products_sir_delete on public.products for delete to authenticated
-using (((select auth.jwt())->'app_metadata'->>'role')='sir');
+drop policy if exists products_staff_insert on public.products;
+drop policy if exists products_staff_update on public.products;
+drop policy if exists products_staff_delete on public.products;
+create policy products_staff_insert on public.products for insert to authenticated
+with check ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'));
+create policy products_staff_update on public.products for update to authenticated
+using ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'))
+with check ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'));
+create policy products_staff_delete on public.products for delete to authenticated
+using ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'));
 
 drop policy if exists settings_public_read on public.shop_settings;
 create policy settings_public_read on public.shop_settings for select to anon,authenticated using(true);
 drop policy if exists settings_sir_update on public.shop_settings;
-create policy settings_sir_update on public.shop_settings for update to authenticated
-using (((select auth.jwt())->'app_metadata'->>'role')='sir')
-with check (((select auth.jwt())->'app_metadata'->>'role')='sir');
+drop policy if exists settings_sir_update on public.shop_settings;
+drop policy if exists settings_staff_update on public.shop_settings;
+create policy settings_staff_update on public.shop_settings for update to authenticated
+using ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'))
+with check ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'));
 
 drop policy if exists orders_staff_read on public.orders;
 create policy orders_staff_read on public.orders for select to authenticated
-using (coalesce(((select auth.jwt())->'app_metadata'->>'role'),'') in ('sir','exco'));
+using ((select auth.jwt())->'app_metadata'->>'role' in ('sir','exco','owner'));
 
 drop policy if exists expenses_staff_read on public.expenses;
 create policy expenses_staff_read on public.expenses for select to authenticated
-using (coalesce(((select auth.jwt())->'app_metadata'->>'role'),'') in ('sir','exco'));
+using ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'));
 drop policy if exists expenses_sir_insert on public.expenses;
-create policy expenses_sir_insert on public.expenses for insert to authenticated
-with check (((select auth.jwt())->'app_metadata'->>'role')='sir' and created_by=(select auth.uid()));
+drop policy if exists expenses_staff_insert on public.expenses;
+drop policy if exists expenses_staff_update on public.expenses;
+drop policy if exists expenses_staff_delete on public.expenses;
+create policy expenses_staff_insert on public.expenses for insert to authenticated
+with check ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner') and created_by=(select auth.uid()));
+create policy expenses_staff_update on public.expenses for update to authenticated
+using ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'))
+with check ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'));
+create policy expenses_staff_delete on public.expenses for delete to authenticated
+using ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'));
 
 create or replace function public.place_order(
   p_parent_name text,p_student_name text,p_student_class text,p_phone text,
@@ -155,7 +168,7 @@ create or replace function public.sir_update_order(
 returns void language plpgsql security definer set search_path=''
 as $$
 begin
-  if coalesce((select auth.jwt()->'app_metadata'->>'role'),'')<>'sir' then raise exception 'Sir role required'; end if;
+  if coalesce((select auth.jwt()->'app_metadata'->>'role'),'') not in ('sir','owner') then raise exception 'TIC or Owner/Admin role required'; end if;
   if p_payment_status is not null and p_payment_status not in ('unpaid','verification_pending','paid','rejected') then raise exception 'Invalid payment status'; end if;
   if p_order_status is not null and p_order_status not in ('new','processing','ready','completed','cancelled') then raise exception 'Invalid order status'; end if;
   update public.orders set payment_status=coalesce(p_payment_status,payment_status),
@@ -173,7 +186,7 @@ create or replace function public.exco_update_order_status(p_order_id uuid,p_ord
 returns void language plpgsql security definer set search_path=''
 as $$
 begin
-  if coalesce((select auth.jwt()->'app_metadata'->>'role'),'')<>'exco' then raise exception 'EXCO role required'; end if;
+  if coalesce((select auth.jwt()->'app_metadata'->>'role'),'') not in ('exco','owner') then raise exception 'EXCO or Owner/Admin role required'; end if;
   if p_order_status not in ('new','processing','ready','completed','cancelled') then raise exception 'Invalid order status'; end if;
   update public.orders set order_status=p_order_status where id=p_order_id;
   if not found then raise exception 'Order not found'; end if;
