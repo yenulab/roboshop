@@ -101,8 +101,9 @@ drop policy if exists orders_staff_read on public.orders;
 create policy orders_staff_read on public.orders for select to authenticated
 using ((select auth.jwt())->'app_metadata'->>'role' in ('sir','exco','owner'));
 drop policy if exists orders_owner_delete on public.orders;
-create policy orders_owner_delete on public.orders for delete to authenticated
-using (((select auth.jwt())->'app_metadata'->>'role')='owner');
+drop policy if exists orders_staff_delete on public.orders;
+create policy orders_staff_delete on public.orders for delete to authenticated
+using ((select auth.jwt())->'app_metadata'->>'role' in ('sir','exco','owner') and order_status <> 'completed');
 
 drop policy if exists expenses_staff_read on public.expenses;
 create policy expenses_staff_read on public.expenses for select to authenticated
