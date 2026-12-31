@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
       const email = body.email == null ? undefined : String(body.email).trim().toLowerCase();
       const password = body.password == null ? undefined : String(body.password);
       if (!id || (email !== undefined && !validEmail(email)) || (password !== undefined && (password.length < 6 || password.length > 128)) || (email === undefined && password === undefined)) {
-        return reply(origin,400,{error:"Provide a valid account ID and a new email and/or password (password minimum 12 characters)."});
+        return reply(origin,400,{error:"Provide a valid account ID and a new email and/or password (password minimum 6 characters)."});
       }
       const {data: current,error: readError} = await admin.auth.admin.getUserById(id);
       if (readError || !current.user || !["sir","exco"].includes(String(current.user.app_metadata?.role ?? ""))) return reply(origin,404,{error:"Staff account not found."});
