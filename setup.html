@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RoboShop staff setup</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body data-page="setup">
+<header class="topbar"><a class="brand" href="./index.html"><span class="mark">R</span><span>ROBOTICS CLUB <small>SHOP</small></span></a></header>
+<main class="wrap">
+<section class="login panel">
+<p class="eyebrow">One-time setup</p>
+<h1 style="font-size:30px">Create test staff accounts</h1>
+<p class="muted">This creates three temporary sign-in accounts with randomly generated emails and passwords: Owner, Sir and EXCO. Save the credentials before leaving this page. The setup code works once.</p>
+<form id="setup-form" class="stack">
+<div class="field"><label>One-time setup code</label><input name="code" autocomplete="off" required></div>
+<button class="btn" type="submit">Generate test accounts</button>
+<p id="setup-msg" class="muted small" role="status"></p>
+</form>
+<div id="credentials" class="stack hidden"></div>
+</section>
+</main>
+<script type="module" src="./setup.js"></script>
+</body>
+</html>
