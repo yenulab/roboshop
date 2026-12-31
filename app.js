@@ -139,7 +139,7 @@ async function dashboard(){
       const staffRole=roleValue==='sir'?'TIC':'EXCO';
       const view=roleValue==='sir'?'tic':'exco';
       const loginUrl=new URL('./index.html?view='+view,location.href).toString();
-      const message='RoboShop '+staffRole+' login details\\n\\nDashboard: '+loginUrl+'\\nEmail: '+email+'\\nTemporary password: '+password+'\\n\\nPlease keep these login details private.';
+      const message='RoboShop '+staffRole+' login details\n\nDashboard: '+loginUrl+'\nEmail: '+email+'\nTemporary password: '+password+'\n\nPlease keep these login details private.';
       detailsBox.replaceChildren();
       const title=document.createElement('h3');
       title.textContent=heading||staffRole+' account is ready';
