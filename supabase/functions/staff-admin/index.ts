@@ -30,8 +30,8 @@ Deno.serve(async (req) => {
       const code = String(body.code ?? "").trim();
       const email = String(body.email ?? "").trim().toLowerCase();
       const password = String(body.password ?? "");
-      if (email !== "yenulbanda@gmail.com" || password.length < 12 || password.length > 128 || !code) {
-        return reply(origin,400,{error:"Use the configured owner email and a password of at least 12 characters."});
+      if (email !== "yenulbanda@gmail.com" || password.length < 6 || password.length > 128 || !code) {
+        return reply(origin,400,{error:"Use the configured owner email and a password of at least 6 characters."});
       }
       const {data: control,error: readError} = await admin.from("app_control").select("owner_setup_code_hash,owner_setup_expires_at,owner_created_at").eq("singleton",true).single();
       if (readError) throw readError;
@@ -74,8 +74,8 @@ Deno.serve(async (req) => {
       const email = String(body.email ?? "").trim().toLowerCase();
       const password = String(body.password ?? "");
       const role = String(body.role ?? "");
-      if (!validEmail(email) || password.length < 12 || password.length > 128 || !["sir","exco"].includes(role)) {
-        return reply(origin,400,{error:"Enter a valid email, choose TIC or EXCO, and use a password of at least 12 characters."});
+      if (!validEmail(email) || password.length < 6 || password.length > 128 || !["sir","exco"].includes(role)) {
+        return reply(origin,400,{error:"Enter a valid email, choose TIC or EXCO, and use a password of at least 6 characters."});
       }
       const {data,error} = await admin.auth.admin.createUser({email,password,email_confirm:true,app_metadata:{role}});
       if (error) return reply(origin,400,{error:error.message});
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
       const id = String(body.id ?? "");
       const email = body.email == null ? undefined : String(body.email).trim().toLowerCase();
       const password = body.password == null ? undefined : String(body.password);
-      if (!id || (email !== undefined && !validEmail(email)) || (password !== undefined && (password.length < 12 || password.length > 128)) || (email === undefined && password === undefined)) {
+      if (!id || (email !== undefined && !validEmail(email)) || (password !== undefined && (password.length < 6 || password.length > 128)) || (email === undefined && password === undefined)) {
         return reply(origin,400,{error:"Provide a valid account ID and a new email and/or password (password minimum 12 characters)."});
       }
       const {data: current,error: readError} = await admin.auth.admin.getUserById(id);
