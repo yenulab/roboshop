@@ -1208,3 +1208,130 @@ body:has(.storefront) .shop-add:hover,body:has(.storefront) .shop-submit:hover,b
 .inline-delete-confirm p{margin:0 0 10px;color:#874641;font-size:12px;line-height:1.5}
 .inline-delete-confirm .staff-action-buttons{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:650px){.completed-orders-launch,.completed-orders-head{align-items:stretch;flex-direction:column}.completed-orders-launch .btn,.completed-orders-head .btn{width:100%}.completed-orders-page{padding:16px}}
+
+
+/* FINAL PARENT SHOP BLUE PASS — overrides legacy green rules without touching staff dashboards. */
+#app .storefront{color:#1b2d49}
+#app .storefront .shop-hero{
+  border-color:#1c3f73;
+  background:radial-gradient(circle at 84% 18%,rgba(142,183,241,.22),transparent 27%),radial-gradient(circle at 75% 110%,rgba(91,143,211,.28),transparent 38%),linear-gradient(120deg,#10294e 0%,#1d4076 54%,#2d5b98 100%);
+  box-shadow:0 18px 42px #1b3e7020;
+}
+#app .storefront .shop-hero h1{color:#fff}
+#app .storefront .shop-hero h1 em{color:#a8caff}
+#app .storefront .shop-hero-copy>p{color:#d5e0f1}
+#app .storefront .shop-kicker,
+#app .storefront .shop-overline{color:#5276a6}
+#app .storefront .shop-kicker{border-color:#d7e4f5;background:#f7faff}
+#app .storefront .shop-kicker>span{background:#6b9bd8;box-shadow:0 0 0 4px #6b9bd82b}
+#app .storefront .shop-hero-caption{color:#c0d0e5}
+#app .storefront .shop-hero-foot{border-color:#ffffff38;color:#c1d0e3}
+#app .storefront .shop-steps article{
+  border-color:#dce7f5;background:#fff;box-shadow:0 5px 17px #1e3e6b08;
+}
+#app .storefront .shop-steps article>span,
+#app .storefront .shop-steps article .shop-step-mark{
+  background:#eaf1fc;color:#285b9b;
+}
+#app .storefront .shop-steps article strong{color:#24466f}
+#app .storefront .shop-steps article small{color:#71839d}
+#app .storefront .shop-section-heading h2{color:#1c3151}
+#app .storefront .shop-section-heading p{color:#71839d}
+#app .storefront .shop-item-count{border-color:#dfe8f5;background:#fff;color:#6d82a0}
+#app .storefront .shop-product{border-color:#e0e8f3}
+#app .storefront .shop-product-art{background:linear-gradient(135deg,#edf4ff,#e2ecfb)}
+#app .storefront .shop-product-art>span{color:#2b5590;background:#ffffffdf}
+#app .storefront .shop-product-art>small{color:#6e82a0}
+#app .storefront .shop-product-info h3{color:#263c5d}
+#app .storefront .shop-product-info>p{color:#72839a}
+#app .storefront .shop-price{color:#204a86}
+#app .storefront .shop-box{border-color:#e0e8f3;background:#fff}
+#app .storefront .shop-basket-box{background:linear-gradient(155deg,#edf4ff,#fff 62%)}
+#app .storefront .shop-box-heading h3{color:#253d61}
+#app .storefront .shop-box-heading small{color:#71839d}
+#app .storefront .shop-basket-count{border-color:#dce6f3;color:#637d9e}
+#app .storefront .shop-basket-line{border-color:#e2eaf5}
+#app .storefront .shop-basket-name strong{color:#2a4162}
+#app .storefront .shop-basket-name small{color:#7b8ca3}
+#app .storefront .shop-empty-basket{border-color:#d1def0;background:#f8fbff}
+#app .storefront .shop-empty-basket>span{color:#7c9ecb}
+#app .storefront .shop-empty-basket strong{color:#4e6d98}
+#app .storefront .shop-total-row{border-color:#dce6f3}
+#app .storefront .shop-total-row>span{color:#647b99}
+#app .storefront .shop-total-row>strong{color:#204a86}
+#app .storefront .shop-back-link{color:#285a9d}
+#app .storefront .shop-order-form .field label,
+#app .storefront .shop-track-form .field label{color:#536b8c}
+#app .storefront .shop-order-form .field input,
+#app .storefront .shop-order-form .field select,
+#app .storefront .shop-order-form .field textarea,
+#app .storefront .shop-track-form .field input{
+  border-color:#d9e4f2;background:#fbfcff;color:#233b5f;
+}
+#app .storefront .shop-order-form .field input:focus,
+#app .storefront .shop-order-form .field select:focus,
+#app .storefront .shop-order-form .field textarea:focus,
+#app .storefront .shop-track-form .field input:focus{
+  outline:0;border-color:#80a6d8;box-shadow:0 0 0 3px #e5effc;
+}
+#app .storefront .shop-field-help,
+#app .storefront .shop-payment-note,
+#app .storefront #order-msg{color:#71839d}
+#app .storefront .shop-order-form .bank,
+#app .storefront .shop-order-form .bankbox{
+  border-color:#d5e3f5;background:#f0f6ff;color:#3b5a83;
+}
+#app .storefront .shop-success-icon{background:#eaf1fc;color:#2b5e9e}
+#app .storefront .shop-reference{border-color:#cbdcf2;background:#f2f7ff}
+#app .storefront .shop-reference strong{color:#214f90}
+#app .storefront .shop-help{border-color:#e0e8f3;background:#fff}
+#app .storefront .shop-help-icon{background:#eaf1fc;color:#2b5d9d}
+#app .storefront .shop-help strong{color:#344d70}
+#app .storefront .shop-help p,
+#app .storefront .shop-help a{color:#71839c}
+#app .storefront .shop-closed{border-color:#d9e5f4;background:#eff5fc;color:#4c6a91}
+#app .storefront .shop-track-panel{border-color:#e0e8f3;background:#fff}
+#app .storefront .shop-track-card{border-color:#dce7f5;background:#f8fbff}
+#app .storefront .shop-track-card-head{border-color:#e2eaf5}
+#app .storefront .shop-track-card-head h3,
+#app .storefront .shop-track-card-head>strong{color:#204a86}
+#app .storefront .shop-track-statuses strong{color:#365274}
+#app .storefront .shop-track-statuses .track-payment-paid{color:#2b5e9e}
+#app .storefront .shop-track-items{border-color:#e2eaf5}
+#app .storefront .shop-track-items>strong{color:#415a7d}
+#app .storefront .shop-track-items li{color:#637b9b}
+#app .storefront .shop-track-items li strong{color:#2b548c}
+#app .storefront .shop-track-note{color:#8a99ad}
+
+/* Higher-specificity button states: Add to basket, quantity, Submit order and Track order. */
+#app .storefront .btn{
+  background:#24549a;border-color:#24549a;color:#fff;
+}
+#app .storefront .btn:hover{
+  background:#1b4380;border-color:#1b4380;color:#fff;
+}
+#app .storefront .btn.secondary,
+#app .storefront .btn.ghost{
+  background:#f4f7fc;border-color:#dfe7f2;color:#315c96;box-shadow:none;
+}
+#app .storefront .btn.secondary:hover,
+#app .storefront .btn.ghost:hover{
+  background:#eaf1fc;border-color:#c7d7ed;color:#214d8e;
+}
+#app .storefront .shop-add,
+#app .storefront .shop-submit,
+#app .storefront .shop-track-submit{
+  background:#24549a;border-color:#24549a;color:#fff;
+}
+#app .storefront .shop-add:hover,
+#app .storefront .shop-submit:hover,
+#app .storefront .shop-track-submit:hover{
+  background:#1b4380;border-color:#1b4380;color:#fff;
+}
+#app .storefront .shop-quantity .btn{
+  background:#f4f7fc;border-color:#d6e2f3;color:#315c96;
+}
+#app .storefront .shop-quantity .btn:hover{
+  background:#e7f0fc;border-color:#bed1ea;color:#214d8e;
+}
+#app .storefront .shop-quantity strong{color:#31527e}
