@@ -182,13 +182,10 @@ async function dashboard(){
       ? '<div class="order-transfer-reference"><span>Bank receipt reference</span><strong>'+esc(a.payment_reference)+'</strong></div>'
       : '';
     const deleteControls=page==='admin'
-      ? '<div class="order-delete-area"><button type="button" class="btn danger small" data-delete-order>Delete order</button><div class="inline-delete-confirm hidden"><p>Delete this order permanently? Its full order details and saved item list will be removed.</p><div class="staff-action-buttons"><button type="button" class="btn danger small" data-delete-order-confirm="'+a.id+'">Delete permanently</button><button type="button" class="btn secondary small" data-delete-order-cancel>Cancel</button></div></div></div>'
+      ? '<div class="order-delete-area"><button type="button" class="order-cancel-x" data-delete-order aria-label="Permanently delete order '+esc(a.order_code)+'" title="Permanently delete this order">×</button><div class="inline-delete-confirm hidden"><p>Permanently delete this entire order and all its saved details? This cannot be undone.</p><div class="staff-action-buttons"><button type="button" class="btn danger small" data-delete-order-confirm="'+a.id+'">Yes, delete forever</button><button type="button" class="btn secondary small" data-delete-order-cancel>Keep order</button></div></div></div>'
       : '';
-    const cancelControl=a.order_status!=='cancelled'
-      ? '<div class="order-cancel-area"><button type="button" class="order-cancel-x" data-cancel-order="'+a.id+'" aria-label="Cancel order '+esc(a.order_code)+'" title="Cancel this order">×</button><div class="order-cancel-confirm hidden"><span>Cancel this order?</span><button type="button" class="btn danger small" data-cancel-order-confirm="'+a.id+'">Yes, cancel order</button><button type="button" class="btn secondary small" data-cancel-order-dismiss>Keep order</button></div></div>'
-      : '<span class="order-cancelled-label">Cancelled</span>';
     return '<article class="order-tile" data-search="'+esc([a.order_code,a.parent_name,a.student_name,a.student_class,a.phone].join(' '))+'" data-payment="'+esc(a.payment_status)+'" data-order-status="'+esc(a.order_status)+'" data-method="'+esc(a.payment_method)+'">'+
-      '<div class="order-top"><div><span class="eyebrow">ORDER</span><h3>'+esc(a.order_code)+'</h3><span class="muted small">'+new Date(a.created_at).toLocaleString()+'</span></div><div class="order-top-actions"><strong class="order-total">'+money(a.total)+'</strong>'+cancelControl+'</div></div>'+
+      '<div class="order-top"><div><span class="eyebrow">ORDER</span><h3>'+esc(a.order_code)+'</h3><span class="muted small">'+new Date(a.created_at).toLocaleString()+'</span></div><div class="order-top-actions"><strong class="order-total">'+money(a.total)+'</strong>'+deleteControls+'</div></div>'+
       '<div class="order-details"><div><span class="detail-label">Parent / guardian</span><strong>'+esc(a.parent_name)+'</strong></div><div><span class="detail-label">Student</span><strong>'+esc(a.student_name)+'</strong><span class="muted small">'+esc(a.student_class)+'</span></div><div><span class="detail-label">Contact</span><strong>'+esc(a.phone)+'</strong></div><div class="order-items-cell"><span class="detail-label">Items</span><ul class="order-item-list">'+itemRows+'</ul></div></div>'+
       '<div class="order-status-row"><span class="status '+esc(a.payment_status)+'">Payment · '+esc(paymentLabel)+'</span><span class="status">Fulfilment · '+esc(fulfilmentLabel)+'</span><span class="status">'+esc(title(a.payment_method))+'</span></div>'+
       paymentReference+
@@ -248,29 +245,6 @@ async function dashboard(){
     document.querySelector('#dashboard-main')?.classList.remove('hidden');
     window.scrollTo({top:0,behavior:'smooth'});
   });
-  document.querySelectorAll('[data-cancel-order]').forEach(button=>button.addEventListener('click',()=>{
-    button.closest('.order-cancel-area')?.querySelector('.order-cancel-confirm')?.classList.remove('hidden');
-    button.classList.add('hidden');
-  }));
-  document.querySelectorAll('[data-cancel-order-dismiss]').forEach(button=>button.addEventListener('click',()=>{
-    const area=button.closest('.order-cancel-area');
-    area?.querySelector('.order-cancel-confirm')?.classList.add('hidden');
-    area?.querySelector('[data-cancel-order]')?.classList.remove('hidden');
-  }));
-  document.querySelectorAll('[data-cancel-order-confirm]').forEach(button=>button.addEventListener('click',async()=>{
-    const orderId=button.dataset.cancelOrderConfirm;
-    button.disabled=true;button.textContent='Cancelling…';
-    const result=page==='exco'
-      ? await db.rpc('exco_update_order_status',{p_order_id:orderId,p_order_status:'cancelled'})
-      : await db.rpc('sir_update_order',{p_order_id:orderId,p_payment_status:null,p_order_status:'cancelled',p_internal_note:null});
-    if(result.error){
-      button.disabled=false;button.textContent='Yes, cancel order';
-      toast('Could not cancel this order. Please refresh and try again.');
-      return;
-    }
-    toast('Order cancelled. It will not count towards recorded sales or balance.');
-    await dashboard();
-  }));
   document.querySelectorAll('[data-delete-order]').forEach(button=>button.addEventListener('click',()=>{
     const area=button.closest('.order-delete-area');
     area?.querySelector('.inline-delete-confirm')?.classList.remove('hidden');
