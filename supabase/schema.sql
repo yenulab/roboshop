@@ -67,6 +67,7 @@ grant select on table public.products,public.shop_settings to anon,authenticated
 grant insert,update,delete on table public.products to authenticated;
 grant update on table public.shop_settings to authenticated;
 grant select on table public.orders,public.expenses to authenticated;
+grant delete on table public.orders to authenticated;
 grant insert,update,delete on table public.expenses to authenticated;
 
 drop policy if exists products_public_read on public.products;
@@ -99,6 +100,9 @@ with check ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'));
 drop policy if exists orders_staff_read on public.orders;
 create policy orders_staff_read on public.orders for select to authenticated
 using ((select auth.jwt())->'app_metadata'->>'role' in ('sir','exco','owner'));
+drop policy if exists orders_owner_delete on public.orders;
+create policy orders_owner_delete on public.orders for delete to authenticated
+using (((select auth.jwt())->'app_metadata'->>'role')='owner');
 
 drop policy if exists expenses_staff_read on public.expenses;
 create policy expenses_staff_read on public.expenses for select to authenticated
