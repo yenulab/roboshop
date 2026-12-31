@@ -181,11 +181,11 @@ async function dashboard(){
     const paymentReference=(a.payment_reference&&(page==='sir'||page==='admin'))
       ? '<div class="order-transfer-reference"><span>Bank receipt reference</span><strong>'+esc(a.payment_reference)+'</strong></div>'
       : '';
-    const deleteControls=page==='admin'
+    const deleteControls=['admin','exco','sir'].includes(page)&&a.order_status!=='completed'
       ? '<div class="order-delete-area"><button type="button" class="order-cancel-x" data-delete-order aria-label="Permanently delete order '+esc(a.order_code)+'" title="Permanently delete this order">×</button><div class="inline-delete-confirm hidden"><p>Permanently delete this entire order and all its saved details? This cannot be undone.</p><div class="staff-action-buttons"><button type="button" class="btn danger small" data-delete-order-confirm="'+a.id+'">Yes, delete forever</button><button type="button" class="btn secondary small" data-delete-order-cancel>Keep order</button></div></div></div>'
       : '';
     return '<article class="order-tile" data-search="'+esc([a.order_code,a.parent_name,a.student_name,a.student_class,a.phone].join(' '))+'" data-payment="'+esc(a.payment_status)+'" data-order-status="'+esc(a.order_status)+'" data-method="'+esc(a.payment_method)+'">'+
-      '<div class="order-top"><div><span class="eyebrow">ORDER</span><h3>'+esc(a.order_code)+'</h3><span class="muted small">'+new Date(a.created_at).toLocaleString()+'</span></div><div class="order-top-actions"><strong class="order-total">'+money(a.total)+'</strong>'+deleteControls+'</div></div>'+
+      '<div class="order-top"><div><span class="eyebrow">ORDER</span><h3>'+esc(a.order_code)+'</h3><span class="muted small">'+new Date(a.created_at).toLocaleString()+'</span></div><div class="order-top-actions"><strong class="order-total">'+money(a.total)+'</strong></div></div>'+
       '<div class="order-details"><div><span class="detail-label">Parent / guardian</span><strong>'+esc(a.parent_name)+'</strong></div><div><span class="detail-label">Student</span><strong>'+esc(a.student_name)+'</strong><span class="muted small">'+esc(a.student_class)+'</span></div><div><span class="detail-label">Contact</span><strong>'+esc(a.phone)+'</strong></div><div class="order-items-cell"><span class="detail-label">Items</span><ul class="order-item-list">'+itemRows+'</ul></div></div>'+
       '<div class="order-status-row"><span class="status '+esc(a.payment_status)+'">Payment · '+esc(paymentLabel)+'</span><span class="status">Fulfilment · '+esc(fulfilmentLabel)+'</span><span class="status">'+esc(title(a.payment_method))+'</span></div>'+
       paymentReference+
@@ -260,7 +260,7 @@ async function dashboard(){
     button.disabled=true;button.textContent='Deleting…';
     const {data,error}=await db.from('orders').delete().eq('id',orderId).select('id').maybeSingle();
     if(error||!data?.id){
-      button.disabled=false;button.textContent='Delete permanently';
+      button.disabled=false;button.textContent='Yes, delete forever';
       toast('Could not delete this order. Refresh the dashboard and try again.');
       return;
     }
