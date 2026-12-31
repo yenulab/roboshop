@@ -71,7 +71,7 @@ grant insert,update,delete on table public.expenses to authenticated;
 
 drop policy if exists products_public_read on public.products;
 create policy products_public_read on public.products for select to anon,authenticated
-using (is_active or coalesce(((select auth.jwt())->'app_metadata'->>'role'),'') in ('sir','exco'));
+using (is_active or coalesce(((select auth.jwt())->'app_metadata'->>'role'),'') in ('sir','exco','owner'));
 drop policy if exists products_staff_manage on public.products;
 drop policy if exists products_sir_manage on public.products;
 drop policy if exists products_sir_insert on public.products;
@@ -90,7 +90,6 @@ using ((select auth.jwt())->'app_metadata'->>'role' in ('exco','owner'));
 
 drop policy if exists settings_public_read on public.shop_settings;
 create policy settings_public_read on public.shop_settings for select to anon,authenticated using(true);
-drop policy if exists settings_sir_update on public.shop_settings;
 drop policy if exists settings_sir_update on public.shop_settings;
 drop policy if exists settings_staff_update on public.shop_settings;
 create policy settings_staff_update on public.shop_settings for update to authenticated
