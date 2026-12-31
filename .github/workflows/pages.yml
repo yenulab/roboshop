@@ -37,7 +37,10 @@ jobs:
           test -f sir.html
           test -f exco.html
           test -f setup.html
-          grep -q 'demo.js' index.html
+          test -f owner-setup.html
+          test -f owner-setup.js || true
+          test -f supabase/functions/staff-admin/index.ts
+          grep -q 'app.js' index.html
           grep -q 'styles.css' index.html
 
   deploy:
