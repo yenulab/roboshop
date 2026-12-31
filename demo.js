@@ -1,5 +1,6 @@
 const app = document.querySelector("#app");
-const page = document.body.dataset.page || "shop";
+const requestedPage = new URLSearchParams(location.search).get("view") || document.body.dataset.page || "shop";
+const page = ["tic","sir","admin"].includes(requestedPage) ? "sir" : requestedPage;
 const STORE_KEY = "roboshop-local-demo-v1";
 const money = n => new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR",maximumFractionDigits:2}).format(Number(n||0));
 const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -123,7 +124,7 @@ function expensePanel(){
   return '<section class="panel"><h2>Record a demo expense</h2><form id="expense-form" class="stack"><div class="field"><label>Description</label><input name="title" maxlength="120" required></div><div class="field"><label>Amount (LKR)</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>Notes</label><input name="notes" maxlength="300"></div><button class="btn">Save demo expense</button></form><div class="divider"></div><h3>Demo expense entries</h3>'+(data.expenses.length?data.expenses.map(x=>'<div class="product-line"><span><strong>'+esc(x.title)+'</strong><br><span class="muted small">'+new Date(x.created_at).toLocaleDateString()+' · '+esc(x.notes||"")+'</span></span><strong>'+money(x.amount)+'</strong></div>').join(""):'<div class="empty">No demo expenses recorded.</div>')+'</section>';
 }
 function renderDashboard(isSir){
-  const headingText=isSir?"Sir / Owner dashboard":"EXCO dashboard";
+  const headingText=page==="admin"?"Owner / Admin dashboard":isSir?"Teacher-in-Charge dashboard":"EXCO dashboard";
   app.innerHTML='<section class="dashboard"><div><p class="eyebrow">'+headingText+' · Demo</p><h1>'+(isSir?'Orders at a glance':'Shop control centre')+'</h1><p class="muted">'+(isSir?'Your main view is the order board. Every parent order appears in its own tile, with payment and fulfilment controls.':'EXCO has full demo editing access: packages, orders, payment statuses, bank/shop settings and expense records.')+'</p></div><div class="actions"><button id="reset-demo" class="btn danger small">Reset demo data</button><a class="btn secondary" href="./index.html">Open parent shop</a></div></section>'+
     ordersTiles(isSir)+metrics()+
     '<div class="admin-grid"><div class="stack">'+productsPanel()+expensePanel()+'</div><div class="stack">'+settingsPanel()+'<section class="panel"><h2>Dashboard access</h2><p class="muted small">'+(isSir?'Sir / Owner can review every order first, confirm or reject payments, update fulfilment, and manage every shop setting.':'EXCO can manage all demo shop content and records, including packages, order statuses, payment statuses, settings and expenses. This is unrestricted demo access only.')+'</p></section></div></div>';
