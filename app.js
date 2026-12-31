@@ -22,6 +22,22 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 const title = s => String(s||'').replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 const role = u => u?.app_metadata?.role || '';
 function toast(message){const n=document.createElement('div');n.className='toast';n.textContent=message;document.body.append(n);setTimeout(()=>n.remove(),2800)}
+async function copyToClipboard(value){
+  if(navigator.clipboard?.writeText){
+    await navigator.clipboard.writeText(value);
+    return;
+  }
+  const field=document.createElement('textarea');
+  field.value=value;
+  field.setAttribute('readonly','');
+  field.style.position='fixed';
+  field.style.opacity='0';
+  document.body.append(field);
+  field.select();
+  const copied=document.execCommand('copy');
+  field.remove();
+  if(!copied) throw new Error('Clipboard access is unavailable.');
+}
 async function loadPublic(){
   const [s,p]=await Promise.all([db.from('shop_settings').select('*').eq('singleton',true).single(),db.from('products').select('*').eq('is_active',true).order('created_at',{ascending:false})]);
   if(s.error)throw s.error;if(p.error)throw p.error;state.settings=s.data;state.products=p.data||[];
@@ -88,7 +104,7 @@ async function dashboard(){
   const orders=state.orders.map(a=>'<article class="order-tile" data-search="'+esc([a.order_code,a.parent_name,a.student_name,a.student_class,a.phone].join(' '))+'" data-payment="'+esc(a.payment_status)+'" data-order-status="'+esc(a.order_status)+'" data-method="'+esc(a.payment_method)+'"><div class="order-top"><div><span class="eyebrow">ORDER</span><h3>'+esc(a.order_code)+'</h3><span class="muted small">'+new Date(a.created_at).toLocaleString()+'</span></div><strong class="order-total">'+money(a.total)+'</strong></div><div class="order-details"><div><span class="detail-label">Parent / guardian</span><strong>'+esc(a.parent_name)+'</strong></div><div><span class="detail-label">Student</span><strong>'+esc(a.student_name)+'</strong><span class="muted small">'+esc(a.student_class)+'</span></div><div><span class="detail-label">Contact</span><strong>'+esc(a.phone)+'</strong></div><div><span class="detail-label">Items</span><strong>'+(a.items||[]).map(i=>esc(i.name)+' × '+Number(i.quantity)).join('<br>')+'</strong></div></div><div class="order-bottom"><div><span class="status '+esc(a.payment_status)+'">'+title(a.payment_status)+'</span> <span class="status">'+title(a.payment_method)+'</span> <span class="status">'+title(a.order_status)+'</span>'+((a.payment_reference&&(page==='sir'||page==='admin'))?'<p class="muted small">Transfer reference: '+esc(a.payment_reference)+'</p>':'')+'</div><div class="order-controls">'+((page==='sir'||page==='admin')?'<button class="btn small" data-pay="'+a.id+'" data-status="paid">Confirm paid</button><button class="btn danger small" data-pay="'+a.id+'" data-status="rejected">Reject payment</button>':'')+'<select data-order="'+a.id+'"><option value="">Change fulfilment…</option>'+['new','processing','ready','completed','cancelled'].map(z=>'<option value="'+z+'">'+title(z)+'</option>').join('')+'</select></div></div></article>').join('');
   const orderToolbar='<div class="orders-toolbar"><input id="order-search" type="search" placeholder="Search order code, parent or student…" aria-label="Search orders"><select id="order-filter" aria-label="Filter orders"><option value="all">All orders</option><option value="payment-review">Needs payment review</option><option value="bank-transfer">Bank transfers to verify</option><option value="paid">Paid</option><option value="new">New</option><option value="processing">Processing</option><option value="ready">Ready</option><option value="completed">Completed</option></select></div>';
   let extra=page==='sir' ? `<section class="panel tic-guidance"><div class="panel-head"><h2>TIC workflow</h2><span class="status">Orders & payments</span></div><div class="tic-steps"><article><span>01</span><div><strong>Review each order</strong><p>Check the student, package list and parent contact details.</p></div></article><article><span>02</span><div><strong>Verify payment</strong><p>Confirm a payment only after the school verifies that the money arrived.</p></div></article><article><span>03</span><div><strong>Update collection status</strong><p>Move each order through processing, ready and completed.</p></div></article></div><p class="muted small">Catalogue, bank settings and expense controls are reserved for EXCO and Owner/Admin.</p></section>` : '<div class="admin-grid"><div class="stack"><section class="panel"><h2>Manage packages</h2><p class="muted small">EXCO manages the package catalogue here. Owner/Admin also has full control.</p><form id="product" class="stack"><input type="hidden" name="id"><div class="field"><label>Package name</label><input name="name" maxlength="100" required></div><div class="field"><label>Description</label><textarea name="description" maxlength="500"></textarea></div><div class="form-grid"><div class="field"><label>Price (LKR)</label><input name="price" type="number" min="0" step=".01" required></div><div class="field"><label>Icon</label><input name="icon" maxlength="4" value="▦"></div></div><label class="small"><input name="active" type="checkbox" checked> Visible in parent shop</label><button class="btn">Save package</button></form><div class="divider"></div>'+state.products.map(v=>'<div class="product-line"><span><strong>'+esc(v.name)+'</strong><br><span class="muted small">'+money(v.price)+' · '+(v.is_active?'Visible':'Hidden')+'</span></span><button class="btn secondary small" data-edit="'+v.id+'">Edit</button><button class="btn ghost small" data-toggle="'+v.id+'" data-active="'+(!v.is_active)+'">'+(v.is_active?'Hide':'Show')+'</button><button class="btn danger small" data-product-delete="'+v.id+'">Delete</button></div>').join('')+'</section><section class="panel"><h2>Expenses</h2><p class="muted small">EXCO records purchases and keeps the expense list updated.</p><form id="expense" class="form-grid"><input type="hidden" name="id"><div class="field"><label>Description</label><input name="title" maxlength="120" required></div><div class="field"><label>Amount (LKR)</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field full"><label>Notes</label><input name="notes" maxlength="300"></div><div class="full"><button class="btn">Save expense</button></div></form><div class="divider"></div>'+state.expenses.map(v=>'<div class="product-line"><span><strong>'+esc(v.title)+'</strong><br><span class="muted small">'+esc(v.notes||'')+' · '+new Date(v.created_at).toLocaleDateString()+'</span></span><strong>'+money(v.amount)+'</strong><button class="btn danger small" data-expense-edit="'+v.id+'">Edit</button><button class="btn danger small" data-expense-delete="'+v.id+'">Delete</button></div>').join('')+'</section></div><div class="stack"><section class="panel"><h2>Shop & bank settings</h2><p class="muted small">EXCO manages shop and payment display settings. Confirm bank details with the school before publishing.</p><form id="settings" class="stack"><div class="field"><label>Shop name</label><input name="store_name" value="'+esc(state.settings.store_name)+'"></div><div class="field"><label>Bank</label><input name="bank_name" value="'+esc(state.settings.bank_name)+'"></div><div class="field"><label>Account name</label><input name="bank_account_name" value="'+esc(state.settings.bank_account_name)+'"></div><div class="field"><label>Account number</label><input name="bank_account_number" value="'+esc(state.settings.bank_account_number)+'"></div><div class="field"><label>Branch</label><input name="bank_branch" value="'+esc(state.settings.bank_branch)+'"></div><div class="field"><label>Instructions for parents</label><textarea name="bank_instructions">'+esc(state.settings.bank_instructions)+'</textarea></div><div class="field"><label>Contact email</label><input name="contact_email" type="email" value="'+esc(state.settings.contact_email)+'"></div><label class="small"><input type="checkbox" name="open" '+(state.settings.shop_open?'checked':'')+'> Shop is open</label><button class="btn">Save settings</button></form></section>'+(page==='disabled'?'<section class="panel"><h2>EXCO team access</h2><p class="muted small">Add the shared EXCO email when you are ready.</p><form id="exco-access-form" class="stack"><div class="field"><label>Shared EXCO email</label><input name="email" type="email" maxlength="254" value="'+esc(state.staff?.exco_email||'')+'" '+(state.staff?.activated_at?'readonly':'')+' required></div><button class="btn secondary">'+(state.staff?.activated_at?'Generate password reset code':'Generate first-time setup code')+'</button></form><div id="exco-code-result" class="notice hidden" style="margin-top:12px;overflow-wrap:anywhere"></div></section>':'<section class="panel"><h2>EXCO controls</h2><p class="muted small">Manage products, orders, shop settings and expenses here.</p></section>')+'</div></div>';
-  if(page==='admin') extra+='<section class="panel"><h2>Staff account management</h2><p class="muted small">Create separate TIC and EXCO accounts. Each person gets an individual email and password. Only Owner/Admin can use these controls.</p><form id="staff-create" class="stack"><div class="form-grid"><div class="field"><label>Staff role</label><select name="role"><option value="exco">EXCO member</option><option value="sir">Teacher-in-Charge (TIC)</option></select></div><div class="field"><label>Email address</label><input name="email" type="email" maxlength="254" required></div></div><div class="field"><label>Temporary password (minimum 12 characters)</label><input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><button class="btn">Create staff account</button><p id="staff-create-msg" class="muted small" role="status"></p></form><div class="divider"></div><div class="panel-head"><h3>Existing staff accounts</h3><button id="staff-refresh" class="btn ghost small" type="button">Refresh</button></div><div id="staff-list"><p class="muted small">Loading staff accounts…</p></div></section>';
+  if(page==='admin') extra+='<section class="panel"><h2>Staff account management</h2><p class="muted small">Create separate TIC and EXCO accounts. Each person gets an individual email and password. Only Owner/Admin can use these controls.</p><form id="staff-create" class="stack"><div class="form-grid"><div class="field"><label>Staff role</label><select name="role"><option value="exco">EXCO member</option><option value="sir">Teacher-in-Charge (TIC)</option></select></div><div class="field"><label>Email address</label><input name="email" type="email" maxlength="254" required></div></div><div class="field"><label>Temporary password (minimum 12 characters)</label><input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><button class="btn">Create staff account</button><p id="staff-create-msg" class="muted small" role="status"></p></form><div id="staff-created-details" class="staff-created-details hidden" aria-live="polite"></div><div class="divider"></div><div class="panel-head"><h3>Existing staff accounts</h3><button id="staff-refresh" class="btn ghost small" type="button">Refresh</button></div><div id="staff-list"><p class="muted small">Loading staff accounts…</p></div></section>';
   app.innerHTML='<section class="dashboard"><div><p class="eyebrow">'+(page==='sir'?'TIC dashboard':page==='admin'?'Admin dashboard':'EXCO management')+'</p><h1>'+(page==='sir'?'Orders at a glance':page==='admin'?'Full shop control':'Shop operations')+'</h1><p class="muted">'+(page==='sir'?'Review parent orders, confirm payments and update fulfilment.':page==='admin'?'Owner access to orders, packages, payments, finances and individual staff accounts.':'Manage packages, shop settings and expenses. Track orders and fulfilment progress.')+'</p></div><button id="signout" class="btn secondary">Sign out</button></section>'+metrics+'<section class="orders-section"><div class="panel-head"><div><h2>Parent orders</h2><span class="muted small">'+state.orders.length+' total · Search and filter the queue</span></div></div>'+orderToolbar+'<div class="orders-grid">'+(orders||'<div class="empty">No orders yet.</div>')+'</div><p id="orders-filter-empty" class="empty hidden">No matching orders. Try another search or filter.</p></section>'+extra;
   const orderSearch=document.querySelector('#order-search');
   const orderFilter=document.querySelector('#order-filter');
@@ -118,6 +134,47 @@ async function dashboard(){
   applyOrderFilters();
   if(page==='admin'){
     const list=document.querySelector('#staff-list'),form=document.querySelector('#staff-create'),msg=document.querySelector('#staff-create-msg');
+    const detailsBox=document.querySelector('#staff-created-details');
+    const showStaffDetails=(roleValue,email,password,heading)=>{
+      const staffRole=roleValue==='sir'?'TIC':'EXCO';
+      const view=roleValue==='sir'?'tic':'exco';
+      const loginUrl=new URL('./index.html?view='+view,location.href).toString();
+      const message='RoboShop '+staffRole+' login details\\n\\nDashboard: '+loginUrl+'\\nEmail: '+email+'\\nTemporary password: '+password+'\\n\\nPlease keep these login details private.';
+      detailsBox.replaceChildren();
+      const title=document.createElement('h3');
+      title.textContent=heading||staffRole+' account is ready';
+      const intro=document.createElement('p');
+      intro.className='muted small';
+      intro.textContent='Share these details privately with the staff member. The temporary password is shown only here and is not stored in the staff list.';
+      const grid=document.createElement('div');
+      grid.className='staff-detail-grid';
+      const addDetail=(label,value)=>{
+        const item=document.createElement('div');
+        item.className='staff-detail-item';
+        const caption=document.createElement('span');
+        caption.className='detail-label';
+        caption.textContent=label;
+        const strong=document.createElement('strong');
+        strong.textContent=value;
+        item.append(caption,strong);
+        grid.append(item);
+      };
+      addDetail('Role',staffRole);
+      addDetail('Login page',loginUrl);
+      addDetail('Email',email);
+      addDetail('Temporary password',password);
+      const copy=document.createElement('button');
+      copy.type='button';
+      copy.className='btn small';
+      copy.textContent='Copy login details';
+      copy.addEventListener('click',async()=>{
+        try{await copyToClipboard(message);copy.textContent='Copied!';toast('Login details copied');}
+        catch(error){toast('Could not copy automatically. Please copy the details manually.');}
+      });
+      detailsBox.append(title,intro,grid,copy);
+      detailsBox.classList.remove('hidden');
+      detailsBox.scrollIntoView({behavior:'smooth',block:'nearest'});
+    };
     const refreshStaff=async()=>{
       list.innerHTML='<p class="muted small">Loading…</p>';
       const {data,error}=await db.functions.invoke('staff-admin',{body:{action:'list'}});
@@ -125,12 +182,41 @@ async function dashboard(){
       if(!data.staff.length){list.innerHTML='<p class="empty">No staff accounts created yet.</p>';return}
       list.innerHTML=data.staff.map(s=>'<article class="product-line"><span><strong>'+esc(s.email)+'</strong><br><span class="muted small">'+(s.role==='sir'?'TIC':'EXCO')+' · '+(s.disabled?'Disabled':'Active')+'</span></span><div class="actions"><button class="btn ghost small" data-staff-email="'+s.id+'">Change email</button><button class="btn secondary small" data-staff-password="'+s.id+'">Reset password</button><button class="btn '+(s.disabled?'secondary':'danger')+' small" data-staff-toggle="'+s.id+'" data-disabled="'+s.disabled+'">'+(s.disabled?'Enable':'Disable')+'</button><button class="btn danger small" data-staff-delete="'+s.id+'">Delete</button></div></article>').join('');
       list.querySelectorAll('[data-staff-email]').forEach(b=>b.onclick=async()=>{const email=prompt('New staff email address:');if(!email)return;const {data,error}=await db.functions.invoke('staff-admin',{body:{action:'update',id:b.dataset.staffEmail,email}});if(error||!data?.ok){toast(data?.error||'Could not change email');return}toast('Staff email updated');await refreshStaff()});
-      list.querySelectorAll('[data-staff-password]').forEach(b=>b.onclick=async()=>{const password=prompt('Enter a new temporary password (at least 12 characters):');if(!password)return;if(password.length<12){toast('Use at least 12 characters');return}const {data,error}=await db.functions.invoke('staff-admin',{body:{action:'update',id:b.dataset.staffPassword,password}});if(error||!data?.ok){toast(data?.error||'Could not reset password');return}toast('Staff password reset')});
+      list.querySelectorAll('[data-staff-password]').forEach(b=>b.onclick=async()=>{
+        const password=prompt('Enter a new temporary password (at least 12 characters):');
+        if(!password)return;
+        if(password.length<12){toast('Use at least 12 characters');return}
+        const account=data.staff.find(item=>item.id===b.dataset.staffPassword);
+        const {data:updated,error}=await db.functions.invoke('staff-admin',{body:{action:'update',id:b.dataset.staffPassword,password}});
+        if(error||!updated?.ok){toast(updated?.error||'Could not reset password');return}
+        showStaffDetails(account?.role||'exco',account?.email||'',password,'Password updated — share the new login details');
+        toast('Staff password reset');
+      });
       list.querySelectorAll('[data-staff-toggle]').forEach(b=>b.onclick=async()=>{const action=b.dataset.disabled==='true'?'enable':'disable';const {data,error}=await db.functions.invoke('staff-admin',{body:{action,id:b.dataset.staffToggle}});if(error||!data?.ok){toast(data?.error||'Could not update account');return}toast(action==='enable'?'Account enabled':'Account disabled');await refreshStaff()});
       list.querySelectorAll('[data-staff-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Permanently delete this staff account? This cannot be undone.'))return;const {data,error}=await db.functions.invoke('staff-admin',{body:{action:'delete',id:b.dataset.staffDelete}});if(error||!data?.ok){toast(data?.error||'Could not delete account');return}toast('Staff account deleted');await refreshStaff()});
     };
     document.querySelector('#staff-refresh').onclick=refreshStaff;
-    form.onsubmit=async e=>{e.preventDefault();const f=new FormData(form),button=form.querySelector('button');button.disabled=true;button.textContent='Creating…';msg.textContent='';const {data,error}=await db.functions.invoke('staff-admin',{body:{action:'create',role:f.get('role'),email:f.get('email'),password:f.get('password')}});button.disabled=false;button.textContent='Create staff account';if(error||!data?.ok){msg.textContent=data?.error||error?.message||'Could not create account';return}form.reset();msg.textContent='Account created. Share the email and temporary password privately with that staff member.';toast('Staff account created');await refreshStaff()};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const f=new FormData(form);
+      const email=String(f.get('email')||'').trim().toLowerCase();
+      const password=String(f.get('password')||'');
+      const staffRole=String(f.get('role')||'');
+      const button=form.querySelector('button');
+      button.disabled=true;
+      button.textContent='Creating…';
+      msg.textContent='';
+      detailsBox.classList.add('hidden');
+      const {data,error}=await db.functions.invoke('staff-admin',{body:{action:'create',role:staffRole,email,password}});
+      button.disabled=false;
+      button.textContent='Create staff account';
+      if(error||!data?.ok){msg.textContent=data?.error||error?.message||'Could not create account';return}
+      form.reset();
+      msg.textContent='Account created. Copy the login details below and send them privately to the staff member.';
+      showStaffDetails(staffRole,data.staff?.email||email,password);
+      toast('Staff account created');
+      await refreshStaff();
+    };
     await refreshStaff();
   }
   document.querySelector('#signout').onclick=async()=>{await db.auth.signOut();location.reload()};
