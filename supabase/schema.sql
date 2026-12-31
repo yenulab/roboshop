@@ -20,7 +20,7 @@ create table if not exists public.shop_settings (
   bank_account_number text not null default '',
   bank_branch text not null default '',
   bank_instructions text not null default 'After transferring, submit your order and keep the bank reference.',
-  contact_email text not null default '',
+  contact_telegram text not null default '',
   shop_open boolean not null default true,
   updated_at timestamptz not null default now()
 );
@@ -28,7 +28,7 @@ insert into public.shop_settings(singleton) values(true) on conflict(singleton) 
 
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
-  order_code text not null unique default ('RB-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,8))),
+  order_code text not null unique default ('RB-' || upper(substr(encode(gen_random_bytes(8),'hex'),1,16))),
   parent_name text not null check(char_length(parent_name) between 1 and 100),
   student_name text not null check(char_length(student_name) between 1 and 100),
   student_class text not null check(char_length(student_class) between 1 and 40),
@@ -222,3 +222,14 @@ drop policy if exists staff_access_sir_update on public.staff_access;
 create policy staff_access_sir_update on public.staff_access for update to authenticated
 using (((select auth.jwt())->'app_metadata'->>'role')='sir')
 with check (((select auth.jwt())->'app_metadata'->>'role')='sir');
+
+-- Private rate-limit records used only by the order-status Edge Function.
+create table if not exists public.order_tracking_rate_limits (
+  ip_hash text primary key,
+  window_started_at timestamptz not null default now(),
+  attempt_count integer not null default 0 check (attempt_count >= 0),
+  blocked_until timestamptz
+);
+alter table public.order_tracking_rate_limits enable row level security;
+revoke all on public.order_tracking_rate_limits from anon, authenticated;
+grant all on public.order_tracking_rate_limits to service_role;
