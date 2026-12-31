@@ -2,12 +2,18 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>RoboShop Owner Setup</title><link rel="stylesheet" href="./styles.css"></head>
 <body><header class="topbar"><a class="brand" href="./index.html"><span class="mark">R</span><span>ROBOTICS CLUB <small>SHOP</small></span></a></header>
 <main class="wrap"><section class="login panel"><p class="eyebrow">One-time owner setup</p><h1 style="font-size:30px">Activate ADMIN account</h1><p class="muted">Set the initial password for the Owner/Admin account. This setup code works once and expires after 24 hours.</p>
-<form id="owner-setup" class="stack"><div class="field"><label>One-time setup code</label><input name="code" autocomplete="one-time-code" required></div><div class="field"><label>Admin email</label><input value="yenulbanda@gmail.com" disabled></div><div class="field"><label>Choose a new password (at least 12 characters)</label><input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><div class="field"><label>Confirm password</label><input name="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><button class="btn" type="submit">Activate Admin account</button><p id="owner-msg" class="muted small" role="status"></p></form></section></main>
+<form id="owner-setup" class="stack"><div class="field"><label>One-time setup code</label><input name="code" autocomplete="one-time-code" required></div><div class="field"><label>Admin email</label><input value="yenulbanda@gmail.com" disabled></div><div class="field"><label>Choose a new password (at least 6 characters)</label><input name="password" type="password" minlength="6" maxlength="128" autocomplete="new-password" required></div><div class="field"><label>Confirm password</label><input name="confirm" type="password" minlength="6" maxlength="128" autocomplete="new-password" required></div><button class="btn" type="submit">Activate Admin account</button><p id="owner-msg" class="muted small" role="status"></p></form></section></main>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const form=document.querySelector('#owner-setup'),msg=document.querySelector('#owner-msg');
+document.querySelectorAll('#owner-setup input[type="password"]').forEach(input=>{
+ const wrapper=document.createElement('div');wrapper.className='password-control';input.parentNode.insertBefore(wrapper,input);wrapper.append(input);
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='password-visibility';toggle.textContent='Show';toggle.setAttribute('aria-label','Show password');
+ toggle.addEventListener('click',()=>{const show=input.type==='password';input.type=show?'text':'password';toggle.textContent=show?'Hide':'Show';toggle.setAttribute('aria-label',show?'Hide password':'Show password')});
+ wrapper.append(toggle);
+});
 form.addEventListener('submit',async e=>{
  e.preventDefault();const f=new FormData(form),password=String(f.get('password')||'');
  if(password!==String(f.get('confirm')||'')){msg.textContent='The passwords do not match.';return}
