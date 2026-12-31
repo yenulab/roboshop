@@ -157,12 +157,14 @@ async function dashboard(){
   const ready=state.orders.filter(a=>a.order_status==='ready').length;
   const activeProducts=state.products.filter(a=>a.is_active).length;
   const metrics = page==='sir'
-    ? `<section class="metrics"><div class="metric"><span>Incoming orders</span><strong>${state.orders.length}</strong><span>All parent orders</span></div><div class="metric"><span>Payment review</span><strong>${pending}</strong><span>Awaiting confirmation</span></div><div class="metric"><span>Transfers to verify</span><strong>${verification}</strong><span>Bank transfer orders</span></div><div class="metric"><span>Ready for collection</span><strong>${ready}</strong><span>Orders marked ready</span></div></section>`
+    ? `<section class="metrics"><div class="metric"><span>Incoming orders</span><strong>${activeOrders.length}</strong><span>Active orders · completed orders stored separately</span></div><div class="metric"><span>Payment review</span><strong>${pending}</strong><span>Awaiting confirmation</span></div><div class="metric"><span>Transfers to verify</span><strong>${verification}</strong><span>Bank transfer orders</span></div><div class="metric"><span>Ready for collection</span><strong>${ready}</strong><span>Active orders marked ready</span></div></section>`
     : page==='exco'
       ? `<section class="metrics"><div class="metric"><span>Active packages</span><strong>${activeProducts}</strong><span>Visible in parent shop</span></div><div class="metric"><span>Total packages</span><strong>${state.products.length}</strong><span>Visible and hidden</span></div><div class="metric"><span>Recorded expenses</span><strong>${money(costs)}</strong><span>Expenses entered</span></div><div class="metric"><span>Confirmed sales</span><strong>${money(income)}</strong><span>Paid orders only</span></div></section>`
       : `<section class="metrics"><div class="metric"><span>Confirmed received</span><strong>${money(income)}</strong><span>Paid orders only</span></div><div class="metric"><span>Expenses recorded</span><strong>${money(costs)}</strong><span>Expenses entered</span></div><div class="metric"><span>Recorded balance</span><strong>${money(income-costs)}</strong><span>Income less expenses</span></div><div class="metric"><span>Needs payment review</span><strong>${pending}</strong><span>Not counted as income</span></div></section><p class="muted small">Bank transfers confirmed: ${money(paid.filter(a=>a.payment_method==='bank_transfer').reduce((x,y)=>x+Number(y.total),0))} · Paid at school: ${money(paid.filter(a=>a.payment_method==='pay_at_school').reduce((x,y)=>x+Number(y.total),0))}</p>`;
 
-  const orders=state.orders.map(a=>{
+  const completedOrders=state.orders.filter(a=>a.order_status==='completed');
+  const activeOrders=state.orders.filter(a=>a.order_status!=='completed');
+  const renderOrders=records=>records.map(a=>{
     const canReviewPayment=page==='sir'||page==='admin';
     const paymentLabel={unpaid:'Awaiting payment',verification_pending:'Transfer to verify',paid:'Confirmed',rejected:'Rejected'}[a.payment_status]||title(a.payment_status);
     const fulfilmentLabel={new:'New',processing:'Processing',ready:'Ready',completed:'Completed',cancelled:'Cancelled'}[a.order_status]||title(a.order_status);
@@ -177,6 +179,9 @@ async function dashboard(){
     const paymentReference=(a.payment_reference&&(page==='sir'||page==='admin'))
       ? '<div class="order-transfer-reference"><span>Bank receipt reference</span><strong>'+esc(a.payment_reference)+'</strong></div>'
       : '';
+    const deleteControls=page==='admin'
+      ? '<div class="order-delete-area"><button type="button" class="btn danger small" data-delete-order>Delete order</button><div class="inline-delete-confirm hidden"><p>Delete this order permanently? Its full order details and saved item list will be removed.</p><div class="staff-action-buttons"><button type="button" class="btn danger small" data-delete-order-confirm="'+a.id+'">Delete permanently</button><button type="button" class="btn secondary small" data-delete-order-cancel>Cancel</button></div></div></div>'
+      : '';
     return '<article class="order-tile" data-search="'+esc([a.order_code,a.parent_name,a.student_name,a.student_class,a.phone].join(' '))+'" data-payment="'+esc(a.payment_status)+'" data-order-status="'+esc(a.order_status)+'" data-method="'+esc(a.payment_method)+'">'+
       '<div class="order-top"><div><span class="eyebrow">ORDER</span><h3>'+esc(a.order_code)+'</h3><span class="muted small">'+new Date(a.created_at).toLocaleString()+'</span></div><strong class="order-total">'+money(a.total)+'</strong></div>'+
       '<div class="order-details"><div><span class="detail-label">Parent / guardian</span><strong>'+esc(a.parent_name)+'</strong></div><div><span class="detail-label">Student</span><strong>'+esc(a.student_name)+'</strong><span class="muted small">'+esc(a.student_class)+'</span></div><div><span class="detail-label">Contact</span><strong>'+esc(a.phone)+'</strong></div><div class="order-items-cell"><span class="detail-label">Items</span><ul class="order-item-list">'+itemRows+'</ul></div></div>'+
@@ -184,12 +189,22 @@ async function dashboard(){
       paymentReference+
       '<div class="order-workflow"><section class="order-workflow-block"><div class="order-action-heading"><span>PAYMENT REVIEW</span><small>'+(canReviewPayment?'TIC / ADMIN':'READ ONLY')+'</small></div>'+paymentControls+'</section>'+
       '<section class="order-workflow-block"><div class="order-action-heading"><span>FULFILMENT</span><small>Current: '+esc(fulfilmentLabel)+'</small></div><label class="order-fulfilment-label" for="order-status-'+a.id+'">Update collection status</label><div class="order-select-wrap"><select id="order-status-'+a.id+'" data-order="'+a.id+'"><option value="" selected disabled>Choose next status…</option>'+['new','processing','ready','completed','cancelled'].map(z=>'<option value="'+z+'">'+title(z)+'</option>').join('')+'</select><span aria-hidden="true">⌄</span></div></section></div>'+
+      deleteControls+
       '</article>';
   }).join('');
-  const orderToolbar='<div class="orders-toolbar"><input id="order-search" type="search" placeholder="Search order code, parent or student…" aria-label="Search orders"><select id="order-filter" aria-label="Filter orders"><option value="all">All orders</option><option value="payment-review">Needs payment review</option><option value="bank-transfer">Bank transfers to verify</option><option value="paid">Paid</option><option value="new">New</option><option value="processing">Processing</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option><option value="payment-rejected">Payment rejected</option></select></div>';
+  const orders=renderOrders(activeOrders);
+  const completedOrderTiles=renderOrders(completedOrders);
+  const orderToolbar='<div class="orders-toolbar"><input id="order-search" type="search" placeholder="Search active order code, parent or student…" aria-label="Search active orders"><select id="order-filter" aria-label="Filter active orders"><option value="all">All active orders</option><option value="payment-review">Needs payment review</option><option value="bank-transfer">Bank transfers to verify</option><option value="paid">Paid</option><option value="new">New</option><option value="processing">Processing</option><option value="ready">Ready</option><option value="cancelled">Cancelled</option><option value="payment-rejected">Payment rejected</option></select></div>'
   let extra=page==='sir' ? `<section class="panel tic-guidance"><div class="panel-head"><h2>TIC workflow</h2><span class="status">Orders & payments</span></div><div class="tic-steps"><article><span>01</span><div><strong>Review each order</strong><p>Check the student, package list and parent contact details.</p></div></article><article><span>02</span><div><strong>Verify payment</strong><p>Confirm a payment only after the school verifies that the money arrived.</p></div></article><article><span>03</span><div><strong>Update collection status</strong><p>Move each order through processing, ready and completed.</p></div></article></div><p class="muted small">Catalogue, bank settings and expense controls are reserved for EXCO and Owner/Admin.</p></section>` : '<div class="admin-grid"><div class="stack"><section class="panel"><h2>Manage packages</h2><p class="muted small">EXCO manages the package catalogue here. Owner/Admin also has full control.</p><form id="product" class="stack"><input type="hidden" name="id"><div class="field"><label>Package name</label><input name="name" maxlength="100" required></div><div class="field"><label>Description</label><textarea name="description" maxlength="500"></textarea></div><div class="form-grid"><div class="field"><label>Price (LKR)</label><input name="price" type="number" min="0" step=".01" required></div><div class="field"><label>Icon</label><input name="icon" maxlength="4" value="▦"></div></div><label class="small"><input name="active" type="checkbox" checked> Visible in parent shop</label><button class="btn">Save package</button></form><div class="divider"></div>'+state.products.map(v=>'<div class="product-line"><span><strong>'+esc(v.name)+'</strong><br><span class="muted small">'+money(v.price)+' · '+(v.is_active?'Visible':'Hidden')+'</span></span><button class="btn secondary small" data-edit="'+v.id+'">Edit</button><button class="btn ghost small" data-toggle="'+v.id+'" data-active="'+(!v.is_active)+'">'+(v.is_active?'Hide':'Show')+'</button><button class="btn danger small" data-product-delete="'+v.id+'">Delete</button></div>').join('')+'</section><section class="panel"><h2>Expenses</h2><p class="muted small">EXCO records purchases and keeps the expense list updated.</p><form id="expense" class="form-grid"><input type="hidden" name="id"><div class="field"><label>Description</label><input name="title" maxlength="120" required></div><div class="field"><label>Amount (LKR)</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field full"><label>Notes</label><input name="notes" maxlength="300"></div><div class="full"><button class="btn">Save expense</button></div></form><div class="divider"></div>'+state.expenses.map(v=>'<div class="product-line"><span><strong>'+esc(v.title)+'</strong><br><span class="muted small">'+esc(v.notes||'')+' · '+new Date(v.created_at).toLocaleDateString()+'</span></span><strong>'+money(v.amount)+'</strong><button class="btn danger small" data-expense-edit="'+v.id+'">Edit</button><button class="btn danger small" data-expense-delete="'+v.id+'">Delete</button></div>').join('')+'</section></div><div class="stack"><section class="panel"><h2>Shop & bank settings</h2><p class="muted small">EXCO manages shop and payment display settings. Confirm bank details with the school before publishing.</p><form id="settings" class="stack"><div class="field"><label>Shop name</label><input name="store_name" value="'+esc(state.settings.store_name)+'"></div><div class="field"><label>Bank</label><input name="bank_name" value="'+esc(state.settings.bank_name)+'"></div><div class="field"><label>Account name</label><input name="bank_account_name" value="'+esc(state.settings.bank_account_name)+'"></div><div class="field"><label>Account number</label><input name="bank_account_number" value="'+esc(state.settings.bank_account_number)+'"></div><div class="field"><label>Branch</label><input name="bank_branch" value="'+esc(state.settings.bank_branch)+'"></div><div class="field"><label>Instructions for parents</label><textarea name="bank_instructions">'+esc(state.settings.bank_instructions)+'</textarea></div><div class="field"><label>Telegram contact (username or phone number)</label><input name="contact_telegram" maxlength="100" placeholder="@RoboticsClub" value="'+esc(state.settings.contact_telegram||'')+'"><small class="muted small">Add the official Telegram username or contact number parents should use to ask questions and send bank receipts.</small></div><label class="small"><input type="checkbox" name="open" '+(state.settings.shop_open?'checked':'')+'> Shop is open</label><button class="btn">Save settings</button></form></section>'+(page==='disabled'?'<section class="panel"><h2>EXCO team access</h2><p class="muted small">Add the shared EXCO email when you are ready.</p><form id="exco-access-form" class="stack"><div class="field"><label>Shared EXCO email</label><input name="email" type="email" maxlength="254" value="'+esc(state.staff?.exco_email||'')+'" '+(state.staff?.activated_at?'readonly':'')+' required></div><button class="btn secondary">'+(state.staff?.activated_at?'Generate password reset code':'Generate first-time setup code')+'</button></form><div id="exco-code-result" class="notice hidden" style="margin-top:12px;overflow-wrap:anywhere"></div></section>':'<section class="panel"><h2>EXCO controls</h2><p class="muted small">Manage products, orders, shop settings and expenses here.</p></section>')+'</div></div>';
+  if(page==='admin') extra+='<section class="panel admin-security-panel"><h2>Admin password</h2><p class="muted small">Change the password for the Owner/Admin account. Your current password is checked before the new one is saved.</p><form id="admin-password-form" class="stack"><div class="field"><label>Current password</label><input name="current_password" type="password" autocomplete="current-password" required></div><div class="form-grid"><div class="field"><label>New password (at least 8 characters)</label><input name="new_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></div><div class="field"><label>Confirm new password</label><input name="confirm_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></div></div><button class="btn" type="submit">Change admin password</button><p id="admin-password-message" class="muted small" role="status"></p></form></section>';
   if(page==='admin') extra+='<section class="panel"><h2>Staff account management</h2><p class="muted small">Create separate TIC and EXCO accounts. Each person gets an individual email and password. Only Owner/Admin can use these controls.</p><form id="staff-create" class="stack"><div class="form-grid"><div class="field"><label>Staff role</label><select name="role"><option value="exco">EXCO member</option><option value="sir">Teacher-in-Charge (TIC)</option></select></div><div class="field"><label>Email address</label><input name="email" type="email" maxlength="254" required></div></div><div class="field"><label>Temporary password (minimum 6 characters)</label><input name="password" type="password" minlength="6" maxlength="128" autocomplete="new-password" required></div><button class="btn">Create staff account</button><p id="staff-create-msg" class="muted small" role="status"></p></form><div id="staff-created-details" class="staff-created-details hidden" aria-live="polite"></div><div class="divider"></div><div class="panel-head"><h3>Existing staff accounts</h3><button id="staff-refresh" class="btn ghost small" type="button">Refresh</button></div><div id="staff-list"><p class="muted small">Loading staff accounts…</p></div><div id="staff-action-panel" class="staff-action-panel hidden" aria-live="polite"></div></section>';
-  app.innerHTML='<section class="dashboard"><div><p class="eyebrow">'+(page==='sir'?'TIC dashboard':page==='admin'?'Admin dashboard':'EXCO management')+'</p><h1>'+(page==='sir'?'Orders at a glance':page==='admin'?'Full shop control':'Shop operations')+'</h1><p class="muted">'+(page==='sir'?'Review parent orders, confirm payments and update fulfilment.':page==='admin'?'Owner access to orders, packages, payments, finances and individual staff accounts.':'Manage packages, shop settings and expenses. Track orders and fulfilment progress.')+'</p></div><button id="signout" class="btn secondary">Sign out</button></section>'+metrics+'<section class="orders-section"><div class="panel-head"><div><h2>Parent orders</h2><span class="muted small">'+state.orders.length+' total · Search and filter the queue</span></div></div>'+orderToolbar+'<div class="orders-grid">'+(orders||'<div class="empty">No orders yet.</div>')+'</div><p id="orders-filter-empty" class="empty hidden">No matching orders. Try another search or filter.</p></section>'+extra;
+  app.innerHTML='<div id="dashboard-main"><section class="dashboard"><div><p class="eyebrow">'+(page==='sir'?'TIC dashboard':page==='admin'?'Admin dashboard':'EXCO management')+'</p><h1>'+(page==='sir'?'Orders at a glance':page==='admin'?'Full shop control':'Shop operations')+'</h1><p class="muted">'+(page==='sir'?'Review parent orders, confirm payments and update fulfilment.':page==='admin'?'Owner access to orders, packages, payments, finances and individual staff accounts.':'Manage packages, shop settings and expenses. Track orders and fulfilment progress.')+'</p></div><button id="signout" class="btn secondary">Sign out</button></section>'+
+    metrics+
+    '<section class="orders-section" id="active-orders-section"><div class="panel-head"><div><h2>Active parent orders</h2><span class="muted small">'+activeOrders.length+' active · Completed orders are stored separately below</span></div></div>'+orderToolbar+'<div class="orders-grid">'+(orders||'<div class="empty">No active orders. Completed orders are stored on the separate completed orders page.</div>')+'</div><p id="orders-filter-empty" class="empty hidden">No matching active orders. Try another search or filter.</p></section>'+
+    extra+
+    '<section class="completed-orders-launch panel"><div><span class="eyebrow">ORDER ARCHIVE</span><h2>Completed orders</h2><p class="muted small">Completed orders are kept here and removed from the active order queue.</p></div><button id="show-completed-orders" type="button" class="btn secondary">View completed orders ('+completedOrders.length+') →</button></section>'+
+    '</div>'+
+    '<section id="completed-orders-page" class="completed-orders-page hidden"><div class="completed-orders-head"><div><span class="eyebrow">ORDER ARCHIVE</span><h1>Completed orders</h1><p class="muted">'+completedOrders.length+' completed orders stored separately from the active queue.</p></div><button id="back-to-dashboard" type="button" class="btn secondary">← Back to dashboard</button></div><div class="orders-grid">'+(completedOrderTiles||'<div class="empty">No completed orders yet. Orders marked Completed will appear here.</div>')+'</div></section>';
   enhancePasswordInputs(app);
   const orderSearch=document.querySelector('#order-search');
   const orderFilter=document.querySelector('#order-filter');
@@ -208,7 +223,7 @@ async function dashboard(){
         || (filter==='bank-transfer' && method==='bank_transfer' && payment==='verification_pending')
         || (filter==='paid' && payment==='paid')
         || (filter==='payment-rejected' && payment==='rejected')
-        || ['new','processing','ready','completed','cancelled'].includes(filter) && status===filter;
+        || ['new','processing','ready','cancelled'].includes(filter) && status===filter;
       card.classList.toggle('hidden',!(matchesText&&matchesFilter));
       if(matchesText&&matchesFilter) visible++;
     });
@@ -218,7 +233,58 @@ async function dashboard(){
   orderSearch?.addEventListener('input',applyOrderFilters);
   orderFilter?.addEventListener('change',applyOrderFilters);
   applyOrderFilters();
+  document.querySelector('#show-completed-orders')?.addEventListener('click',()=>{
+    document.querySelector('#dashboard-main')?.classList.add('hidden');
+    document.querySelector('#completed-orders-page')?.classList.remove('hidden');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+  document.querySelector('#back-to-dashboard')?.addEventListener('click',()=>{
+    document.querySelector('#completed-orders-page')?.classList.add('hidden');
+    document.querySelector('#dashboard-main')?.classList.remove('hidden');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+  document.querySelectorAll('[data-delete-order]').forEach(button=>button.addEventListener('click',()=>{
+    const area=button.closest('.order-delete-area');
+    area?.querySelector('.inline-delete-confirm')?.classList.remove('hidden');
+    button.classList.add('hidden');
+  }));
+  document.querySelectorAll('[data-delete-order-cancel]').forEach(button=>button.addEventListener('click',()=>{
+    const area=button.closest('.order-delete-area');
+    area?.querySelector('.inline-delete-confirm')?.classList.add('hidden');
+    area?.querySelector('[data-delete-order]')?.classList.remove('hidden');
+  }));
+  document.querySelectorAll('[data-delete-order-confirm]').forEach(button=>button.addEventListener('click',async()=>{
+    const orderId=button.dataset.deleteOrderConfirm;
+    button.disabled=true;button.textContent='Deleting…';
+    const {data,error}=await db.from('orders').delete().eq('id',orderId).select('id').maybeSingle();
+    if(error||!data?.id){
+      button.disabled=false;button.textContent='Delete permanently';
+      toast('Could not delete this order. Refresh the dashboard and try again.');
+      return;
+    }
+    toast('Order and its saved details permanently deleted');
+    await dashboard();
+  }));
   if(page==='admin'){
+    const passwordForm=document.querySelector('#admin-password-form');
+    passwordForm?.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const values=new FormData(passwordForm);
+      const currentPassword=String(values.get('current_password')||'');
+      const newPassword=String(values.get('new_password')||'');
+      const confirmPassword=String(values.get('confirm_password')||'');
+      const message=document.querySelector('#admin-password-message');
+      const submit=passwordForm.querySelector('button[type="submit"]');
+      if(newPassword.length<8){message.textContent='Use a new password with at least 8 characters.';return}
+      if(newPassword!==confirmPassword){message.textContent='The new passwords do not match.';return}
+      submit.disabled=true;submit.textContent='Updating password…';message.textContent='';
+      const {error}=await db.auth.updateUser({password:newPassword,current_password:currentPassword});
+      submit.disabled=false;submit.textContent='Change admin password';
+      if(error){message.textContent=error.message||'The password could not be changed. Check the current password and try again.';return}
+      passwordForm.reset();
+      message.textContent='Your Owner/Admin password has been changed successfully.';
+      toast('Admin password changed');
+    });
     const list=document.querySelector('#staff-list'),form=document.querySelector('#staff-create'),msg=document.querySelector('#staff-create-msg');
     const detailsBox=document.querySelector('#staff-created-details');
     const actionPanel=document.querySelector('#staff-action-panel');
